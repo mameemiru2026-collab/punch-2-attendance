@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Attendance & Payroll</title>
+  <style>
+    :root{font-family:Inter,Segoe UI,Arial,sans-serif;color:#1c2b3a;background:#f4f7fb;font-synthesis:none}
+    *{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}
+    main{max-width:1200px;margin:24px auto;padding:0 20px}
+    nav{display:flex;gap:8px;margin-bottom:20px}.tab{border:0;background:transparent;padding:11px 16px;color:#526477;border-radius:8px;cursor:pointer;font-weight:600}.tab.active{background:#dcecff;color:#145ea8}
+    .panel{background:#fff;border:1px solid #e3eaf1;border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 3px 12px #16324f08}
+    h2{font-size:17px;margin:0 0 16px}h3{font-size:14px;margin:18px 0 10px;color:#34495e}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+    label{display:flex;flex-direction:column;gap:6px;color:#506173;font-size:12px;font-weight:600}
+    input,select{border:1px solid #d5dee8;border-radius:7px;padding:10px;background:#fff;color:#243746;min-width:0}
+    input[type=file]{padding:8px}button.primary{background:#1769aa;border:0;color:white;border-radius:7px;padding:10px 16px;font-weight:600;cursor:pointer}
+    button.secondary{background:#edf3f8;border:0;color:#31536f;border-radius:7px;padding:9px 13px;cursor:pointer}
+    button.download-ready{background:#21834a;color:#fff}button.download-ready:hover{background:#17683a}
+    button.download-disabled,button.download-disabled:disabled{background:#fce8e8;color:#9b3030;border:1px solid #e8bcbc;cursor:not-allowed;opacity:1}
+    .input-status{font-size:12px;font-weight:600}.input-status.missing{color:#a52a2a}.input-status.ready{color:#21834a}
+    button.danger{background:#fff0f0;color:#a52a2a;border:0;border-radius:6px;padding:6px 9px;cursor:pointer}
+    .actions{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+    .hint,.muted{color:#718096;font-size:12px}.hint{margin-top:12px;line-height:1.55}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+    .stat{background:#f5f8fc;padding:14px;border-radius:9px}.stat b{font-size:22px;display:block;color:#173b5b}.stat span{font-size:12px;color:#6b7b8c}
+    .notice{padding:10px 13px;border-radius:7px;background:#fff8e6;color:#745b15;font-size:13px;margin:8px 0}
+    .table-wrap{overflow:auto;max-height:560px;border:1px solid #e5ebf1;border-radius:8px}
+    table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #edf1f5}th{position:sticky;top:0;background:#f7f9fc;color:#526477;font-size:11px;text-transform:uppercase;z-index:1}
+    .badge{display:inline-block;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:700}.s-time{background:#e5f4e9;color:#3e754b}.s-late{background:#8b5a2b;color:#fff}.s-a{background:#fde4e4;color:#a4262e}.s-l{background:#e1ecd9;color:#365c23}.s-o{background:#deebf7;color:#235787}.s-e{background:#fff3cd;color:#806600}
+    .time-pick-button{appearance:none;border:0;font:inherit;cursor:pointer}.time-pick-button:focus-visible{outline:2px solid #1769aa;outline-offset:2px}
+    .hidden{display:none!important}.subtabs{display:flex;gap:8px;margin-bottom:16px}.subtab{padding:8px 12px;border:1px solid #dce5ed;background:white;color:#53677a;border-radius:6px;cursor:pointer}.subtab.active{background:#e8f2fd;color:#1769aa}
+    fieldset{border:1px solid #d5dee8;border-radius:7px;padding:10px 12px;display:flex;gap:13px;flex-wrap:wrap}
+    fieldset legend{font-size:12px;color:#506173;font-weight:600;padding:0 4px}
+    fieldset label{display:flex;flex-direction:row;align-items:center;font-size:12px;font-weight:500;gap:5px}
+    .color-control{position:relative;margin-top:3px}.color-trigger{display:flex;align-items:center;gap:9px;width:100%;padding:7px 9px;border:1px solid #d5dee8;border-radius:7px;background:#fff;color:#243746;text-align:left;cursor:pointer}
+    .color-current{width:26px;height:24px;border:1px solid #8795a3;border-radius:4px;flex:none}.color-hex{font:12px Consolas,monospace;color:#526477}
+    .color-popover{position:absolute;z-index:5;top:calc(100% + 5px);left:0;width:270px;padding:12px;background:#fff;border:1px solid #cbd5df;border-radius:8px;box-shadow:0 8px 24px #16324f30}
+    .palette-title{margin:0 0 6px;color:#526477;font-size:11px;font-weight:700}.palette-grid{display:grid;grid-template-columns:repeat(10,20px);gap:4px;margin-bottom:12px}
+    .palette-color{width:20px;height:20px;padding:0;border:1px solid #aeb8c2;border-radius:2px;cursor:pointer}.palette-color:hover,.palette-color:focus{outline:2px solid #1769aa;outline-offset:1px}
+    .palette-more{display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid #e5ebf1;color:#40566a;font-size:12px}
+    .palette-more input{width:35px;height:28px;padding:2px;border:0;background:transparent;cursor:pointer}
+    .template-download{display:inline-block;margin-top:12px;color:#1769aa;font-size:13px;font-weight:600}
+    .employee-picker{position:relative}.employee-options{position:absolute;z-index:6;top:calc(100% + 3px);left:0;right:0;max-height:250px;overflow:auto;background:#fff;border:1px solid #cbd5df;border-radius:7px;box-shadow:0 6px 18px #16324f24}
+    .employee-option{display:block;width:100%;padding:9px 11px;border:0;background:#fff;text-align:left;color:#243746;cursor:pointer}
+    .employee-option:hover,.employee-option.active{background:#e8f2fd;color:#145ea8}.employee-empty{padding:10px;color:#718096;font-size:12px}
+    fieldset input{min-width:auto}
+    .footer-note{font-size:12px;line-height:1.6;color:#718096}
+    @media(max-width:650px){main{padding:0 12px;margin-top:16px}.panel{padding:15px}.grid{grid-template-columns:1fr 1fr}.tab{padding:9px 10px}}
+  </style>
+</head>
+<body>
+  <main>
+    <nav>
+      <button class="tab active" data-tab="attendance">Attendance</button>
+      <button class="tab" data-tab="leaves">Leave management</button>
+      <button class="tab" data-tab="payroll">Payroll settings</button>
+      <button class="tab" data-tab="settings">Attendance setup</button>
+    </nav>
+
+    <section id="attendance">
+      <div class="panel">
+        <h2>Import and review</h2>
+        <div class="grid">
+          <label>Machine punch log (.xls, .xlsx, .csv)<input id="punchFile" type="file" accept=".xls,.xlsx,.csv"></label>
+          <label>Report mode<select id="mode"><option value="monthly">Monthly</option><option value="weekly">Weekly (6 days)</option></select></label>
+          <label id="monthWrap">Month<input id="month" type="month" value="2026-11"></label>
+          <label id="weekWrap" class="hidden">First day of week<input id="weekStart" type="date" value="2026-11-02"></label>
+          <label>Shift start<input id="shiftStart" type="time" value="08:00"></label>
+          <label>Shift end<input id="shiftEnd" type="time" value="17:00"></label>
+          <label>Late grace (minutes)<input id="grace" type="number" min="0" value="30"></label>
+        </div>
+        <div class="actions"><button id="previewBtn" class="primary">Build preview</button><button id="exportBtn" class="download-disabled" type="button" disabled>Save Excel report</button><span id="busy" class="muted"></span></div>
+        <p id="punchFileStatus" class="input-status missing" role="status" aria-live="polite">Select a punch log file to enable the Excel export.</p>
+        <p class="hint">Exports contain one formula-free sheet with daily IN/OUT times and attendance colors. Employees are always loaded from the saved default roster in Attendance setup. Late IN is after 08:31:00; early OUT is before 16:55:00; overtime is before 07:44:59 IN or after 17:15:00 OUT. Saturday OUT punches are ignored.</p>
+      </div>
+      <div id="results" class="hidden">
+        <div class="stats" id="stats"></div>
+        <div id="notices"></div>
+        <div class="panel">
+          <h2>Attendance preview</h2>
+          <div class="grid" style="grid-template-columns:minmax(180px,260px) minmax(180px,260px);margin-bottom:12px">
+            <label>Preview date<select id="daySelect"></select></label>
+            <label>Find employee<input id="searchEmployee" type="search" placeholder="Name or ID"></label>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>No.</th><th>Employee</th><th>ID</th><th>IN</th><th>OUT</th><th>Status</th><th>Late IN</th><th>Early OUT</th><th>Time</th><th>A</th><th>L</th><th>O</th><th>E</th></tr></thead><tbody id="previewRows"></tbody></table></div>
+        </div>
+        <div class="panel">
+          <h2>Manual review override</h2>
+          <form id="overrideForm" class="grid">
+            <label>Employee (Name — ID)
+              <div class="employee-picker">
+                <input id="overrideEmployeeSearch" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="overrideEmployeeOptions" placeholder="Search by name or ID" autocomplete="off" required>
+                <input id="overrideEmployee" type="hidden" required>
+                <div id="overrideEmployeeOptions" class="employee-options hidden" role="listbox"></div>
+              </div>
+            </label>
+            <label>Date<select id="overrideDate" required></select></label>
+            <label>Day status<select id="overrideStatus"><option value="">Keep automatic</option><option value="L">L — Leave</option><option value="O">O — Day off / holiday</option><option value="E">E — System error</option></select></label>
+            <label>IN time (optional)<input id="overrideIn" type="time"></label>
+            <label>OUT time (optional)<input id="overrideOut" type="time"></label>
+            <label>Review note<input id="overrideNote" maxlength="160"></label>
+            <div class="actions"><button class="primary">Save override</button></div>
+          </form>
+        </div>
+      </div>
+      <p class="footer-note">Payroll is an estimate based on saved monthly salary, workdays, configured deductions, and unpaid leave. Tax, overtime, statutory contributions, and local employment-law rules are not inferred; verify them before paying staff.</p>
+    </section>
+
+    <section id="leaves" class="hidden">
+      <div class="panel">
+        <h2>Record employee leave</h2>
+        <form id="leaveForm" class="grid">
+          <label>Employee (Name — ID)
+            <div class="employee-picker">
+              <input id="leaveEmployeeSearch" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="leaveEmployeeOptions" placeholder="Search by name or ID" autocomplete="off" required>
+              <input id="leaveEmployee" type="hidden" required>
+              <div id="leaveEmployeeOptions" class="employee-options hidden" role="listbox"></div>
+            </div>
+          </label>
+          <label>Leave type<select id="leaveType"><option>Annual</option><option>Sick</option><option>Maternity</option><option>Paternity</option><option>Unpaid</option><option>Compassionate</option><option>Other</option></select></label>
+          <label>First day<input id="leaveFrom" type="date" required></label>
+          <label>Last day<input id="leaveTo" type="date" required></label>
+          <label>Pay treatment<select id="leavePaid"><option value="true">Paid</option><option value="false">Unpaid</option></select></label>
+          <label>Note<input id="leaveNote" maxlength="200"></label>
+          <div class="actions"><button class="primary">Add leave</button></div>
+        </form>
+      </div>
+      <div class="panel"><h2>Leave register</h2><div class="table-wrap"><table><thead><tr><th>Employee ID</th><th>Type</th><th>Dates</th><th>Pay</th><th>Note</th><th></th></tr></thead><tbody id="leaveRows"></tbody></table></div></div>
+    </section>
+
+    <section id="payroll" class="hidden">
+      <div class="panel">
+        <h2>Employee payroll profile</h2>
+        <form id="payrollForm" class="grid">
+          <label>Employee (Name — ID)
+            <div class="employee-picker">
+              <input id="payEmployeeSearch" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="payEmployeeOptions" placeholder="Search by name or ID" autocomplete="off" required>
+              <input id="payEmployee" type="hidden" required>
+              <div id="payEmployeeOptions" class="employee-options hidden" role="listbox"></div>
+            </div>
+          </label>
+          <label>Monthly base salary<input id="salary" type="number" min="0" step="0.01" value="0" required></label>
+          <label>Currency code<input id="currency" maxlength="8" placeholder="e.g. USD"></label>
+          <label>Workdays per month<input id="workdays" type="number" min="1" max="31" step="0.5" value="26" required></label>
+          <label>Tax / statutory deductions<input id="taxDeduction" type="number" min="0" step="0.01" value="0"></label>
+          <label>Other deductions<input id="otherDeduction" type="number" min="0" step="0.01" value="0"></label>
+          <fieldset style="grid-column:1/-1"><legend>Working weekdays — required before absence and unpaid-leave deductions are estimated</legend>
+            <label><input type="checkbox" name="workingDay" value="0" checked>Mon</label>
+            <label><input type="checkbox" name="workingDay" value="1" checked>Tue</label>
+            <label><input type="checkbox" name="workingDay" value="2" checked>Wed</label>
+            <label><input type="checkbox" name="workingDay" value="3" checked>Thu</label>
+            <label><input type="checkbox" name="workingDay" value="4" checked>Fri</label>
+            <label><input type="checkbox" name="workingDay" value="5" checked>Sat</label>
+            <label><input type="checkbox" name="workingDay" value="6">Sun</label>
+          </fieldset>
+          <div class="actions"><button class="primary">Save payroll profile</button></div>
+        </form>
+        <p class="hint">Select the employee’s actual workdays before absence or unpaid-leave deductions are estimated. With no weekdays selected, the workbook shows no attendance-based deduction. This is not a statutory payroll engine.</p>
+      </div>
+      <div class="panel"><h2>Saved profiles</h2><div class="table-wrap"><table><thead><tr><th>Employee ID</th><th>Monthly salary</th><th>Currency</th><th>Workdays / month</th><th>Working weekdays</th><th>Tax / statutory</th><th>Other deductions</th></tr></thead><tbody id="payrollRows"></tbody></table></div></div>
+    </section>
+
+    <section id="settings" class="hidden">
+      <div class="panel">
+        <h2>Attendance colors</h2>
+        <form id="colorForm" class="grid">
+          <label>Normal IN (07:45–08:31)<input id="colorNormalIn" type="hidden"></label>
+          <label>Normal OUT (16:55–17:15)<input id="colorNormalOut" type="hidden"></label>
+          <label>Late IN / Early OUT<input id="colorLateEarly" type="hidden"></label>
+          <label>Overtime IN (before 07:44:59)<input id="colorOvertimeIn" type="hidden"></label>
+          <label>Overtime OUT (after 17:15)<input id="colorOvertimeOut" type="hidden"></label>
+          <label>Absent<input id="colorAbsent" type="hidden"></label>
+          <label>Leave<input id="colorLeave" type="hidden"></label>
+          <label>Day off / Holiday<input id="colorDayOff" type="hidden"></label>
+          <label>System error<input id="colorError" type="hidden"></label>
+          <div class="actions"><button class="primary">Save color settings</button><span id="colorStatus" class="muted"></span></div>
+        </form>
+        <p class="hint">Color settings are saved on this computer and used in future previews and Excel exports. Overtime colors initially match their corresponding normal IN/OUT colors.</p>
+      </div>
+      <div class="panel">
+        <h2>Default employee roster template</h2>
+        <label>Upload or replace the saved Excel template (.xlsx / .xlsm)<input id="rosterTemplate" type="file" accept=".xlsx,.xlsm"></label>
+        <div class="actions"><button id="saveTemplateBtn" class="secondary" type="button">Save / replace default template</button><span id="templateStatus" class="muted"></span></div>
+        <a class="template-download" href="/static/employee-roster-template.xlsx" download="employee-roster-template.xlsx">Download sample roster template (.xlsx)</a>
+        <p class="hint">The sample has five example employees and the required Employee ID and Employee Name headers. Replace the sample rows with your roster; Monthly Salary is optional. Any nonblank salary imports into that employee’s payroll profile without changing their other payroll settings. Upload an updated template here whenever employees join or leave; attendance, leave, payroll, and manual review all use this saved roster.</p>
+      </div>
+    </section>
+  </main>
+<script>
+  let latest = null;
+  let employeeData = [];
+  let payrollEmployees = [];
+  let activePayrollOption = -1;
+  const $ = id => document.getElementById(id);
+  const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const statusClass = code => ({Time:"s-time",LATE:"s-late",A:"s-a",L:"s-l",O:"s-o",E:"s-e"}[code] || "s-time");
+  const colorInputIds = {
+    normal_in:"colorNormalIn",normal_out:"colorNormalOut",late_early:"colorLateEarly",
+    overtime_in:"colorOvertimeIn",overtime_out:"colorOvertimeOut",absent:"colorAbsent",
+    leave:"colorLeave",day_off:"colorDayOff",error:"colorError"
+  };
+  const themePalette = ["#FFFFFF","#000000","#E7E6E6","#4472C4","#5B9BD5","#70AD47","#FFC000","#ED7D31","#A5A5A5","#7030A0"];
+  const standardPalette = ["#C00000","#ED7D31","#FFC000","#92D050","#00B050","#00B0F0","#0070C0","#002060","#7030A0","#C00080"];
+  function tintColor(hex, amount) {
+    const rgb = hex.match(/[0-9a-f]{2}/gi).map(value=>parseInt(value,16));
+    const adjusted = rgb.map(value=>Math.round(amount >= 0 ? value+(255-value)*amount : value*(1+amount)));
+    return "#"+adjusted.map(value=>value.toString(16).padStart(2,"0")).join("").toUpperCase();
+  }
+  function setColorValue(key, value) {
+    const input=$(colorInputIds[key]);
+    input.value=value;
+    const colorControl=input.closest(".color-control");
+    colorControl.querySelector(".color-current").style.backgroundColor=value;
+    colorControl.querySelector(".color-hex").textContent=value.toUpperCase();
+    colorControl.querySelector("[data-more-color]").value=value;
+  }
+  function createPaletteGrid(colors, key, label) {
+    const section=document.createElement("div");
+    const title=document.createElement("p");
+    title.className="palette-title";title.textContent=label;section.appendChild(title);
+    const grid=document.createElement("div");grid.className="palette-grid";
+    colors.forEach(color=>{
+      const swatch=document.createElement("button");
+      swatch.type="button";swatch.className="palette-color";swatch.style.backgroundColor=color;
+      swatch.title=color;swatch.setAttribute("aria-label",color);
+      swatch.addEventListener("click",()=>{setColorValue(key,color);section.closest(".color-popover").classList.add("hidden")});
+      grid.appendChild(swatch);
+    });
+    section.appendChild(grid);return section;
+  }
+  function initializeColorPickers() {
+    for (const [key,id] of Object.entries(colorInputIds)) {
+      const input=$(id);
+      const control=document.createElement("div");control.className="color-control";
+      const trigger=document.createElement("button");trigger.type="button";trigger.className="color-trigger";
+      trigger.innerHTML='<span class="color-current"></span><span class="color-hex"></span>';
+      trigger.setAttribute("aria-label","Choose "+key.replaceAll("_"," ")+" color");
+      const popover=document.createElement("div");popover.className="color-popover hidden";
+      const shades=[themePalette,...[0.8,0.6,0.4,0.2].map(amount=>themePalette.map(color=>tintColor(color,amount))),
+        ...[-0.2,-0.4].map(amount=>themePalette.map(color=>tintColor(color,amount)))].flat();
+      popover.appendChild(createPaletteGrid(shades,key,"Theme Colors"));
+      popover.appendChild(createPaletteGrid(standardPalette,key,"Standard Colors"));
+      const more=document.createElement("div");more.className="palette-more";
+      more.innerHTML='<span>More colors…</span><input type="color" data-more-color aria-label="Choose a custom color">';
+      more.querySelector("input").addEventListener("input",event=>setColorValue(key,event.target.value.toUpperCase()));
+      popover.appendChild(more);
+      trigger.addEventListener("click",()=>{
+        document.querySelectorAll(".color-popover").forEach(panel=>{if(panel!==popover)panel.classList.add("hidden")});
+        popover.classList.toggle("hidden");
+      });
+      input.parentNode.insertBefore(control,input);control.append(trigger,popover,input);
+      setColorValue(key,input.value||"#FFFFFF");
+    }
+    document.addEventListener("click",event=>{
+      if(!event.target.closest(".color-control"))document.querySelectorAll(".color-popover").forEach(panel=>panel.classList.add("hidden"));
+    });
+  }
+  const statusColorNames = {A:"absent",L:"leave",O:"day_off",E:"error"};
+  function colorStyle(name) {
+    const color = latest?.colors?.[name] || "#C6EFCE";
+    const text = name === "late_early" ? "#FFFFFF" : "#263746";
+    return `background:${escapeHtml(color)};color:${text}`;
+  }
+  function clockSeconds(value) {
+    if (!value) return null;
+    const [hour, minute, second = "0"] = value.split(":");
+    return Number(hour) * 3600 + Number(minute) * 60 + Number(second);
+  }
+  function attendanceColor(item, side) {
+    const code = side === "in" ? item.in_status : item.out_status;
+    if (statusColorNames[code]) return statusColorNames[code];
+    if (code === "LATE") return "late_early";
+    const value = side === "in" ? item.in : item.out;
+    const seconds = clockSeconds(value);
+    if (side === "in") return seconds !== null && seconds < (7 * 3600 + 44 * 60 + 59)
+      ? "overtime_in" : "normal_in";
+    return seconds !== null && seconds > (17 * 3600 + 15 * 60)
+      ? "overtime_out" : "normal_out";
+  }
+  function formatClock(value) {
+    return value ? value.slice(0, 5) : "—";
+  }
+  function formatDuration(minutes) {
+    if (minutes == null || minutes <= 0) return "—";
+    const total = Math.max(1, Math.round(minutes));
+    const hours = Math.floor(total / 60), remaining = total % 60;
+    if (hours && remaining) return `${hours}hr ${remaining}min`;
+    if (hours) return `${hours}hr`;
+    return `${remaining}min`;
+  }
+  function renderTimeCell(employee,item,side) {
+    const color=attendanceColor(item,side);
+    const style=colorStyle(color);
+    const status=side==="in"?item.in_status:item.out_status;
+    const className=`badge ${statusClass(status)}`;
+    if(item[side]||(side==="out"&&item.ignore_out))
+      return `<span class="${className}" style="${style}">${escapeHtml(formatClock(item[side]))}</span>`;
+    const label=`Set missing ${side.toUpperCase()} time for ${employee.name} (${employee.id}) on ${item.date}`;
+    return `<button type="button" class="${className} time-pick-button" style="${style}" aria-label="${escapeHtml(label)}" data-time-pick="${side}" data-employee-id="${escapeHtml(employee.id)}" data-work-date="${escapeHtml(item.date)}">—</button>`;
+  }
+  function formData() {
+    const raw = $("punchFile").files[0];
+    if (!raw) throw new Error("Choose a punch-log file first.");
+    const data = new FormData();
+    data.append("punch_file", raw);
+    data.append("mode", $("mode").value);
+    data.append("month", $("month").value);
+    data.append("week_start", $("weekStart").value);
+    data.append("shift_start", $("shiftStart").value);
+    data.append("shift_end", $("shiftEnd").value);
+    data.append("grace_minutes", $("grace").value || "0");
+    return data;
+  }
+  function updatePunchFileState() {
+    const file=$("punchFile").files[0];
+    const ready=Boolean(file&&file.size>0);
+    const button=$("exportBtn");
+    const status=$("punchFileStatus");
+    button.disabled=!ready;
+    button.classList.toggle("download-ready",ready);
+    button.classList.toggle("download-disabled",!ready);
+    status.classList.toggle("ready",ready);
+    status.classList.toggle("missing",!ready);
+    status.textContent=ready
+      ? `Punch file ready: ${file.name}`
+      : file ? "The selected punch log is empty. Choose a file containing punch data."
+        : "Select a punch log file to enable the Excel export.";
+  }
+  function blobToBase64(blob) {
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>{
+        if(typeof reader.result!=="string")return reject(new Error("Could not read the Excel report."));
+        const separator=reader.result.indexOf(",");
+        if(separator<0)return reject(new Error("Could not encode the Excel report."));
+        resolve(reader.result.slice(separator+1));
+      };
+      reader.onerror=()=>reject(reader.error||new Error("Could not read the Excel report."));
+      reader.readAsDataURL(blob);
+    });
+  }
+  async function request(url, options={}) {
+    const response = await fetch(url, options);
+    if (!response.ok) {
+      let message = response.statusText;
+      try { message = (await response.json()).detail || message; } catch {}
+      throw new Error(message);
+    }
+    return response;
+  }
+  function drawPreview() {
+    if (!latest) return;
+    const day = $("daySelect").value;
+    const search = $("searchEmployee").value.toLowerCase();
+    const body = $("previewRows");
+    body.innerHTML = "";
+    latest.employees.filter(e => (e.id + " " + e.name).toLowerCase().includes(search)).forEach((employee, index) => {
+      const item = employee.days.find(d => d.date === day);
+      if (!item) return;
+      const status = item.status === "Time" ? (item.in_status === "LATE" || item.out_status === "LATE" ? "Late/early" : "Time") : item.status;
+      const badge = status === "Late/early" ? "LATE" : status;
+      const row = document.createElement("tr");
+      const statusColor = status === "Late/early" ? "late_early" : statusColorNames[status] || "normal_in";
+      row.innerHTML = `<td>${index + 1}</td><td>${escapeHtml(employee.name)}</td><td>${escapeHtml(employee.id)}</td><td>${renderTimeCell(employee,item,"in")}</td><td>${renderTimeCell(employee,item,"out")}</td><td><span class="badge ${statusClass(badge)}" style="${colorStyle(statusColor)}">${escapeHtml(status)}</span>${item.note ? ` <span class="muted">${escapeHtml(item.note)}</span>` : ""}</td><td>${formatDuration(item.late_minutes)}</td><td>${formatDuration(item.early_leave_minutes)}</td>${["Time","A","L","O","E"].map(key=>`<td>${employee.counts[key] || 0}</td>`).join("")}`;
+      body.appendChild(row);
+    });
+  }
+  async function savePickedTime(button,value) {
+    const {employeeId,workDate, timePick: side}=button.dataset;
+    const employee=latest?.employees.find(item=>item.id===employeeId);
+    const day=employee?.days.find(item=>item.date===workDate);
+    if(!day)return;
+    const status=["L","O","E"].includes(day.status)?day.status:null;
+    try {
+      await request("/api/overrides",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+        employee_id:employeeId,work_date:workDate,status,
+        in_time:side==="in"?value:(day.in||null),
+        out_time:side==="out"?value:(day.out||null),
+        note:day.note||""
+      })});
+      const response=await request("/api/preview",{method:"POST",body:formData()});
+      drawResult(await response.json());
+    } catch(error) {
+      alert(error.message);
+    }
+  }
+  $("previewRows").addEventListener("click",event=>{
+    const button=event.target.closest("[data-time-pick]");
+    if(!button)return;
+    const picker=document.createElement("input");
+    picker.type="time";
+    picker.step="60";
+    picker.setAttribute("aria-label",button.getAttribute("aria-label"));
+    picker.style.position="fixed";
+    picker.style.left="1px";
+    picker.style.top="1px";
+    picker.style.width="1px";
+    picker.style.height="1px";
+    picker.style.opacity="0";
+    document.body.appendChild(picker);
+    picker.addEventListener("change",()=>{
+      const value=picker.value;
+      picker.remove();
+      if(value)savePickedTime(button,value);
+    },{once:true});
+    if(typeof picker.showPicker==="function")picker.showPicker();
+    else {
+      picker.style.opacity="1";
+      picker.style.width="auto";
+      picker.style.height="auto";
+      button.replaceWith(picker);
+      picker.focus();
+    }
+  });
+  function drawResult(data) {
+    latest = data; employeeData = data.employees;
+    $("results").classList.remove("hidden");
+    $("exportBtn").disabled = false;
+    $("stats").innerHTML = [
+      [data.employee_count,"Employees"],[data.punch_count,"Punches in period"],
+      [data.unmatched_ids.length,"Unmatched IDs"],[data.missing_in.length,"Missing IN"],
+      [data.missing_out.length,"Missing OUT"]
+    ].map(([value,label])=>`<div class="stat"><b>${value}</b><span>${label}</span></div>`).join("");
+    const notices = [];
+    if (data.unmatched_ids.length) notices.push(`<div class="notice">IDs in punches but not in the template: ${data.unmatched_ids.map(escapeHtml).join(", ")}</div>`);
+    data.warnings.forEach(w=>notices.push(`<div class="notice">${escapeHtml(w)}</div>`));
+    $("notices").innerHTML = notices.join("");
+    $("daySelect").innerHTML = data.dates.map(day=>`<option value="${day}">${new Date(day+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",year:"numeric",month:"short",day:"numeric"})}</option>`).join("");
+    $("overrideDate").innerHTML = data.dates.map(day=>`<option value="${day}">${day}</option>`).join("");
+    drawPreview();
+  }
+  $("mode").addEventListener("change",()=>{const weekly=$("mode").value==="weekly";$("weekWrap").classList.toggle("hidden",!weekly);$("monthWrap").classList.toggle("hidden",weekly)});
+  $("previewBtn").addEventListener("click",async()=>{
+    $("busy").textContent="Processing…";$("previewBtn").disabled=true;
+    try {const response=await request("/api/preview",{method:"POST",body:formData()});drawResult(await response.json());$("busy").textContent="Preview ready";}
+    catch(error){$("busy").textContent=error.message}
+    finally{$("previewBtn").disabled=false}
+  });
+  $("exportBtn").addEventListener("click",async()=>{
+    if(!$("punchFile").files[0]||$("punchFile").files[0].size===0){
+      updatePunchFileState();
+      $("punchFile").focus();
+      return;
+    }
+    $("busy").textContent="Preparing workbook…";
+    try {
+      const previewResponse=await request("/api/preview",{method:"POST",body:formData()});
+      drawResult(await previewResponse.json());
+      const response=await request("/api/export",{method:"POST",body:formData()});
+      const blob=await response.blob();
+      const filename=response.headers.get("content-disposition")?.match(/filename="([^"]+)"/i)?.[1]||"Attendance.xlsx";
+      if(window.pywebview){
+        if(typeof window.pywebview.api?.save_report!=="function")throw new Error("The desktop save dialog is unavailable. Restart the app and try again.");
+        $("busy").textContent="Choose where to save the workbook…";
+        const result=await window.pywebview.api.save_report(filename,await blobToBase64(blob));
+        $("busy").textContent=result.saved?`Workbook saved as ${result.filename}`:"Save cancelled.";
+      }else{
+        const url=URL.createObjectURL(blob),link=document.createElement("a");
+        link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+        $("busy").textContent=`Workbook downloaded as ${filename}`;
+      }
+    }
+    catch(error){$("busy").textContent=error.message}
+  });
+  $("punchFile").addEventListener("change",()=>{
+    updatePunchFileState();
+    latest=null;
+    $("results").classList.add("hidden");
+  });
+  $("daySelect").addEventListener("change",drawPreview);$("searchEmployee").addEventListener("input",drawPreview);
+  $("colorForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const colors=Object.fromEntries(Object.entries(colorInputIds).map(([key,id])=>[key,$(id).value]));
+    try {
+      const response=await request("/api/settings/colors",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(colors)});
+      const saved=await response.json();
+      for (const [key] of Object.entries(colorInputIds)) setColorValue(key,saved[key]);
+      if(latest){latest.colors=saved;drawPreview()}
+      $("colorStatus").textContent="Saved. These colors will be used for future previews and exports.";
+    } catch(error){$("colorStatus").textContent=error.message}
+  });
+  async function loadTemplateStatus() {
+    const response=await request("/api/template");
+    const info=await response.json();
+    $("templateStatus").textContent=info.configured
+      ? `Saved: ${info.filename} · ${info.employee_count} employees · ${info.salary_count||0} salary values · updated ${info.updated_at}`
+      : "No default employee roster saved yet.";
+  }
+  async function loadSettings() {
+    try {
+      const colors=await (await request("/api/settings/colors")).json();
+      for (const [key] of Object.entries(colorInputIds)) setColorValue(key,colors[key]);
+      await loadTemplateStatus();
+    } catch(error) {
+      $("colorStatus").textContent=error.message;
+      $("templateStatus").textContent=error.message;
+    }
+  }
+  $("saveTemplateBtn").addEventListener("click",async()=>{
+    const file=$("rosterTemplate").files[0];
+    if(!file){$("templateStatus").textContent="Choose an Excel template first.";return}
+    const data=new FormData();data.append("template",file);
+    $("saveTemplateBtn").disabled=true;
+    try {
+      const response=await request("/api/template",{method:"PUT",body:data});
+      const saved=await response.json();
+      $("templateStatus").textContent=`Saved: ${saved.filename} · ${saved.employee_count} employees · ${saved.salary_count||0} salary values imported · updated ${saved.updated_at}`;
+      latest=null;$("exportBtn").disabled=true;$("results").classList.add("hidden");
+    } catch(error){$("templateStatus").textContent=error.message}
+    finally{$("saveTemplateBtn").disabled=false}
+  });
+  $("overrideForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    if (!$("overrideEmployee").value) {
+      $("overrideEmployeeSearch").setCustomValidity("Choose an employee from the search results.");
+      $("overrideEmployeeSearch").reportValidity();
+      return;
+    }
+    try {
+      await request("/api/overrides",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+        employee_id:$("overrideEmployee").value,work_date:$("overrideDate").value,status:$("overrideStatus").value||null,
+        in_time:$("overrideIn").value||null,out_time:$("overrideOut").value||null,note:$("overrideNote").value
+      })});
+      const response=await request("/api/preview",{method:"POST",body:formData()});drawResult(await response.json());
+    } catch(error){alert(error.message)}
+  });
+  document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click",()=>{
+    document.querySelectorAll(".tab").forEach(tab=>tab.classList.toggle("active",tab===button));
+    ["attendance","leaves","payroll","settings"].forEach(id=>$(id).classList.toggle("hidden",id!==button.dataset.tab));
+    if(button.dataset.tab==="leaves") loadLeaves();
+    if(button.dataset.tab==="payroll") loadPayroll();
+    if(button.dataset.tab==="settings") loadSettings();
+  }));
+  async function loadLeaves() {
+    try {
+      const [leavesResponse,templateResponse]=await Promise.all([request("/api/leaves"),request("/api/template")]);
+      const rows=await leavesResponse.json();
+      const template=await templateResponse.json();
+      payrollEmployees=template.employees?.length?template.employees:employeeData;
+      $("leaveRows").innerHTML=rows.map(row=>`<tr><td>${escapeHtml(row.employee_id)}</td><td>${escapeHtml(row.leave_type)}</td><td>${row.start_date} – ${row.end_date}</td><td>${row.paid?"Paid":"Unpaid"}</td><td>${escapeHtml(row.note)}</td><td><button class="danger" data-delete-leave="${row.id}">Delete</button></td></tr>`).join("");
+      document.querySelectorAll("[data-delete-leave]").forEach(button=>button.addEventListener("click",async()=>{await request("/api/leaves/"+button.dataset.deleteLeave,{method:"DELETE"});loadLeaves()}));
+    } catch(error){alert(error.message)}
+  }
+  $("leaveForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    if (!$("leaveEmployee").value) {
+      $("leaveEmployeeSearch").setCustomValidity("Choose an employee from the search results.");
+      $("leaveEmployeeSearch").reportValidity();
+      return;
+    }
+    try {await request("/api/leaves",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      employee_id:$("leaveEmployee").value,leave_type:$("leaveType").value,start_date:$("leaveFrom").value,
+      end_date:$("leaveTo").value,paid:$("leavePaid").value==="true",note:$("leaveNote").value
+    })});$("leaveForm").reset();loadLeaves()}
+    catch(error){alert(error.message)}
+  });
+  $("payrollForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    if (!$("payEmployee").value) {
+      $("payEmployeeSearch").setCustomValidity("Choose an employee from the search results.");
+      $("payEmployeeSearch").reportValidity();
+      return;
+    }
+    try {await request("/api/payroll",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      employee_id:$("payEmployee").value,monthly_salary:Number($("salary").value),currency:$("currency").value,
+      workdays_per_month:Number($("workdays").value),tax_deduction:Number($("taxDeduction").value),
+      other_deductions:Number($("otherDeduction").value),
+      working_days:Array.from(document.querySelectorAll('input[name="workingDay"]:checked')).map(input=>Number(input.value))
+    })});$("payrollForm").reset();$("workdays").value="26";$("salary").value="0";$("payEmployee").value="";loadPayroll()}
+    catch(error){alert(error.message)}
+  });
+  function drawEmployeeOptions(searchId,idId,optionsId,query="",activeIndex=-1,employeeSource=()=>payrollEmployees) {
+    const options=$(optionsId);
+    const needle=query.trim().toLocaleLowerCase();
+    const matches=employeeSource().filter(employee=>
+      !needle || employee.name.toLocaleLowerCase().includes(needle) || employee.id.toLocaleLowerCase().includes(needle)
+    ).slice(0,100);
+    options.innerHTML=matches.length
+      ? matches.map((employee,index)=>`<button type="button" class="employee-option${index===activeIndex?" active":""}" role="option" aria-selected="${index===activeIndex}" data-employee-id="${escapeHtml(employee.id)}">${escapeHtml(employee.name)} (${escapeHtml(employee.id)})</button>`).join("")
+      : '<div class="employee-empty">No employees found.</div>';
+    options.classList.remove("hidden");
+    $(searchId).setAttribute("aria-expanded","true");
+    options.querySelectorAll("[data-employee-id]").forEach(option=>option.addEventListener("click",()=>{
+      const employee=employeeSource().find(item=>item.id===option.dataset.employeeId);
+      if(!employee)return;
+      $(idId).value=employee.id;
+      $(searchId).value=`${employee.name} (${employee.id})`;
+      $(searchId).setCustomValidity("");
+      options.classList.add("hidden");
+      $(searchId).setAttribute("aria-expanded","false");
+    }));
+    return matches;
+  }
+  function attachEmployeePicker(searchId,idId,optionsId,employeeSource=()=>payrollEmployees) {
+    let activeIndex=-1;
+    const search=$(searchId);
+    const options=$(optionsId);
+    search.addEventListener("focus",()=>drawEmployeeOptions(searchId,idId,optionsId,search.value,activeIndex,employeeSource));
+    search.addEventListener("input",()=>{
+      $(idId).value="";
+      search.setCustomValidity("");
+      activeIndex=-1;
+      drawEmployeeOptions(searchId,idId,optionsId,search.value,activeIndex,employeeSource);
+    });
+    search.addEventListener("keydown",event=>{
+      const matches=drawEmployeeOptions(searchId,idId,optionsId,search.value,activeIndex,employeeSource);
+      if(event.key==="ArrowDown"||event.key==="ArrowUp"){
+        event.preventDefault();
+        if(matches.length){
+          activeIndex=(activeIndex+(event.key==="ArrowDown"?1:-1)+matches.length)%matches.length;
+          drawEmployeeOptions(searchId,idId,optionsId,search.value,activeIndex,employeeSource);
+        }
+      }else if(event.key==="Enter"&&matches.length){
+        event.preventDefault();
+        options.querySelectorAll("[data-employee-id]")[Math.max(activeIndex,0)]?.click();
+      }else if(event.key==="Escape"){
+        options.classList.add("hidden");
+        search.setAttribute("aria-expanded","false");
+      }
+    });
+    document.addEventListener("click",event=>{
+      if(!event.target.closest(`#${searchId}, #${optionsId}`)){
+        options.classList.add("hidden");
+        search.setAttribute("aria-expanded","false");
+      }
+    });
+  }
+  attachEmployeePicker("payEmployeeSearch","payEmployee","payEmployeeOptions");
+  attachEmployeePicker("leaveEmployeeSearch","leaveEmployee","leaveEmployeeOptions");
+  attachEmployeePicker("overrideEmployeeSearch","overrideEmployee","overrideEmployeeOptions",()=>employeeData);
+  async function loadPayroll() {
+    try {
+      const [rowsResponse,templateResponse]=await Promise.all([request("/api/payroll"),request("/api/template")]);
+      const rows=await rowsResponse.json();
+      const template=await templateResponse.json();
+      payrollEmployees=template.employees||[];
+      if(!payrollEmployees.length)payrollEmployees=rows.map(row=>({id:row.employee_id,name:row.employee_id}));
+      const weekdays=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+      $("payrollRows").innerHTML=rows.map(row=>`<tr><td>${escapeHtml(row.employee_id)}</td><td>${Number(row.monthly_salary).toFixed(2)}</td><td>${escapeHtml(row.currency)}</td><td>${row.workdays_per_month}</td><td>${String(row.working_days||"").split(",").filter(Boolean).map(day=>weekdays[Number(day)]).join(", ")||"Not set"}</td><td>${Number(row.tax_deduction).toFixed(2)}</td><td>${Number(row.other_deductions).toFixed(2)}</td></tr>`).join("");
+    } catch(error){alert(error.message)}
+  }
+  initializeColorPickers();
+  loadSettings();
+</script>
+</body>
+</html>
