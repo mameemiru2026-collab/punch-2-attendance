@@ -182,6 +182,80 @@ class AttendanceTests(unittest.TestCase):
         self.assertEqual(len(employees), 5)
         self.assertEqual(employees[0]["name"], "Example Employee 1")
 
+    def test_sample_roster_download_endpoint_returns_an_excel_attachment(self):
+        response = TestClient(app.app).get("/api/template/sample")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("attachment; filename=\"employee-roster-template.xlsx\"",
+                      response.headers["content-disposition"])
+        self.assertEqual(
+            response.headers["content-type"],
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        employees = app.extract_employees(response.content, "employee-roster-template.xlsx", [])
+        self.assertEqual(len(employees), 5)
+
+    def test_leave_records_can_be_edited_and_deleted(self):
+        client = TestClient(app.app)
+        payload = {
+            "employee_id": "1001", "leave_type": "Annual", "start_date": "2026-12-01",
+            "end_date": "2026-12-02", "paid": True, "note": "Original note",
+        }
+        created = client.post("/api/leaves", json=payload)
+        self.assertEqual(created.status_code, 200)
+
+        updated_payload = {
+            **payload, "leave_type": "Sick", "start_date": "2026-12-03",
+            "end_date": "2026-12-04", "paid": False, "note": "Updated note",
+        }
+        updated = client.put(f"/api/leaves/{created.json()['id']}", json=updated_payload)
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.json()["leave_type"], "Sick")
+        self.assertEqual(updated.json()["paid"], 0)
+        self.assertEqual(updated.json()["note"], "Updated note")
+
+        deleted = client.delete(f"/api/leaves/{created.json()['id']}")
+        self.assertEqual(deleted.status_code, 200)
+        self.assertEqual(client.get("/api/leaves").json(), [])
+        self.assertEqual(client.put(f"/api/leaves/{created.json()['id']}", json=payload).status_code, 404)
+
+    def test_payroll_salary_must_be_positive_and_profiles_can_be_deleted(self):
+        client = TestClient(app.app)
+        payload = {
+            "employee_id": "1001", "monthly_salary": 0, "currency": "USD",
+            "workdays_per_month": 26, "tax_deduction": 0, "other_deductions": 0,
+            "working_days": [0, 1, 2, 3, 4, 5],
+        }
+        self.assertEqual(client.put("/api/payroll", json=payload).status_code, 422)
+
+        payload["monthly_salary"] = 2500
+        created = client.put("/api/payroll", json=payload)
+        self.assertEqual(created.status_code, 200)
+        payload["monthly_salary"] = 2750
+        updated = client.put("/api/payroll", json=payload)
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.json()["monthly_salary"], 2750)
+
+        deleted = client.delete("/api/payroll", params={"employee_id": "1001"})
+        self.assertEqual(deleted.status_code, 200)
+        self.assertEqual(client.get("/api/payroll").json(), [])
+        self.assertEqual(
+            client.delete("/api/payroll", params={"employee_id": "1001"}).status_code,
+            404,
+        )
+
+    def test_roster_import_rejects_zero_monthly_salary(self):
+        workbook = Workbook()
+        workbook.active.title = "Employees"
+        workbook.active.append(["Employee ID", "Employee Name", "Monthly Salary"])
+        workbook.active.append(["1001", "Example", 0])
+        stream = io.BytesIO()
+        workbook.save(stream)
+
+        with self.assertRaisesRegex(ValueError, "greater than zero"):
+            app.extract_employees(stream.getvalue(), "roster.xlsx", [])
+        workbook.close()
+
     def test_preview_requires_an_employee_roster(self):
         response = TestClient(app.app).post(
             "/api/preview",

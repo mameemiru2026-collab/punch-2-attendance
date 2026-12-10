@@ -31,7 +31,7 @@ On first launch, the app copies this clean database to `%LOCALAPPDATA%\Attendanc
 
 ## Prepare your employee roster
 
-1. In **Attendance setup**, download the sample roster workbook or prepare an `.xlsx` / `.xlsm` workbook with **Employee ID** and **Employee Name** columns. **Monthly Salary** is optional.
+1. In **Attendance setup**, download the sample roster workbook or prepare an `.xlsx` / `.xlsm` workbook with **Employee ID** and **Employee Name** columns. **Monthly Salary** is optional. In the standalone app, downloading the sample opens a Save dialog.
 2. Replace all sample rows with your actual employees, then upload and save the workbook in **Attendance setup**.
 3. This saved roster is used by attendance, leave, payroll, and manual review. Attendance preview and export require a roster; employee IDs are not inferred from punch logs.
 
@@ -52,7 +52,7 @@ Attendance colors are configurable in **Attendance setup** and apply to previews
 
 ## Leave and payroll
 
-Leave types include Annual, Sick, Maternity, Paternity, Unpaid, Compassionate, and Other; leave can be marked paid or unpaid. Employee payroll profiles store monthly base salary, currency, workdays per month, working weekdays, and deduction inputs. Payroll values are estimates and are not jurisdiction-specific: the app does not infer statutory tax, overtime, benefits, pension, or employment-law rules. Confirm your organization’s policy and review calculations before payment.
+Leave types include Annual, Sick, Maternity, Paternity, Unpaid, Compassionate, and Other; leave can be marked paid or unpaid. Leave records and payroll profiles can be edited or deleted from their respective tables. Monthly base salary must be greater than zero; optional salary values in uploaded rosters must also be positive when provided. Employee payroll profiles store monthly base salary, currency, workdays per month, working weekdays, and deduction inputs. These controls are shared by the web and standalone apps. Payroll values are estimates and are not jurisdiction-specific: the app does not infer statutory tax, overtime, benefits, pension, or employment-law rules. Confirm your organization’s policy and review calculations before payment.
 
 ## Tests
 

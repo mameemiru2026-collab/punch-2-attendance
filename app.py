@@ -394,12 +394,12 @@ def extract_employees(template: bytes | None, filename: str | None, punches: lis
             if raw_salary not in (None, ""):
                 try:
                     salary_decimal = Decimal(str(raw_salary).replace(",", "").replace("$", "").strip())
-                    if not salary_decimal.is_finite() or salary_decimal < 0:
+                    if not salary_decimal.is_finite() or salary_decimal <= 0:
                         raise InvalidOperation
                     salary = float(salary_decimal)
                 except (InvalidOperation, ValueError):
                     book.close()
-                    raise ValueError(f"Salary in roster row {row} must be a non-negative number.")
+                    raise ValueError(f"Salary in roster row {row} must be greater than zero.")
             seen.add(employee_id)
             employee = {
                 "id": employee_id,
@@ -808,7 +808,7 @@ class OverrideRequest(BaseModel):
 
 class PayrollRequest(BaseModel):
     employee_id: str
-    monthly_salary: float = Field(ge=0)
+    monthly_salary: float = Field(gt=0)
     currency: str = ""
     workdays_per_month: float = Field(default=26, gt=0, le=31)
     tax_deduction: float = Field(default=0, ge=0)
@@ -933,6 +933,25 @@ def add_leave(leave: LeaveRequest) -> dict[str, Any]:
     return row
 
 
+@app.put("/api/leaves/{leave_id}")
+def update_leave(leave_id: int, leave: LeaveRequest) -> dict[str, Any]:
+    if leave.end_date < leave.start_date:
+        raise HTTPException(422, "End date must be on or after start date.")
+    conn = db()
+    cursor = conn.execute(
+        """UPDATE leaves SET employee_id=?,leave_type=?,start_date=?,end_date=?,paid=?,note=?
+        WHERE id=?""",
+        (normalize_id(leave.employee_id), leave.leave_type.strip(), leave.start_date.isoformat(),
+         leave.end_date.isoformat(), int(leave.paid), leave.note.strip(), leave_id),
+    )
+    conn.commit()
+    row = conn.execute("SELECT * FROM leaves WHERE id=?", (leave_id,)).fetchone()
+    conn.close()
+    if not cursor.rowcount:
+        raise HTTPException(404, "Leave request not found.")
+    return dict(row)
+
+
 @app.delete("/api/leaves/{leave_id}")
 def delete_leave(leave_id: int) -> dict[str, bool]:
     conn = db()
@@ -971,6 +990,18 @@ def save_payroll(settings: PayrollRequest) -> dict[str, Any]:
     row = dict(conn.execute("SELECT * FROM payroll WHERE employee_id=?", (normalize_id(settings.employee_id),)).fetchone())
     conn.close()
     return row
+
+
+@app.delete("/api/payroll")
+def delete_payroll(employee_id: str) -> dict[str, bool]:
+    normalized_id = normalize_id(employee_id)
+    conn = db()
+    cursor = conn.execute("DELETE FROM payroll WHERE employee_id=?", (normalized_id,))
+    conn.commit()
+    conn.close()
+    if not cursor.rowcount:
+        raise HTTPException(404, "Payroll profile not found.")
+    return {"deleted": True}
 
 
 @app.put("/api/overrides")

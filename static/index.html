@@ -122,10 +122,10 @@
           <label>Last day<input id="leaveTo" type="date" required></label>
           <label>Pay treatment<select id="leavePaid"><option value="true">Paid</option><option value="false">Unpaid</option></select></label>
           <label>Note<input id="leaveNote" maxlength="200"></label>
-          <div class="actions"><button class="primary">Add leave</button></div>
+          <div class="actions"><button id="leaveSubmit" class="primary">Add leave</button><button id="cancelLeaveEdit" class="secondary" type="button" hidden>Cancel edit</button></div>
         </form>
       </div>
-      <div class="panel"><h2>Leave register</h2><div class="table-wrap"><table><thead><tr><th>Employee ID</th><th>Type</th><th>Dates</th><th>Pay</th><th>Note</th><th></th></tr></thead><tbody id="leaveRows"></tbody></table></div></div>
+      <div class="panel"><h2>Leave register</h2><div class="table-wrap"><table><thead><tr><th>Employee ID</th><th>Type</th><th>Dates</th><th>Pay</th><th>Note</th><th>Actions</th></tr></thead><tbody id="leaveRows"></tbody></table></div></div>
     </section>
 
     <section id="payroll" class="hidden">
@@ -139,7 +139,7 @@
               <div id="payEmployeeOptions" class="employee-options hidden" role="listbox"></div>
             </div>
           </label>
-          <label>Monthly base salary<input id="salary" type="number" min="0" step="0.01" value="0" required></label>
+          <label>Monthly base salary<input id="salary" type="number" min="0.01" step="0.01" placeholder="Enter a positive amount" required></label>
           <label>Currency code<input id="currency" maxlength="8" placeholder="e.g. USD"></label>
           <label>Workdays per month<input id="workdays" type="number" min="1" max="31" step="0.5" value="26" required></label>
           <label>Tax / statutory deductions<input id="taxDeduction" type="number" min="0" step="0.01" value="0"></label>
@@ -153,11 +153,11 @@
             <label><input type="checkbox" name="workingDay" value="5" checked>Sat</label>
             <label><input type="checkbox" name="workingDay" value="6">Sun</label>
           </fieldset>
-          <div class="actions"><button class="primary">Save payroll profile</button></div>
+          <div class="actions"><button id="payrollSubmit" class="primary">Save payroll profile</button><button id="cancelPayrollEdit" class="secondary" type="button" hidden>Cancel edit</button></div>
         </form>
-        <p class="hint">Select the employee’s actual workdays before absence or unpaid-leave deductions are estimated. With no weekdays selected, the workbook shows no attendance-based deduction. This is not a statutory payroll engine.</p>
+        <p class="hint">Monthly base salary must be greater than zero. Existing profiles with a missing or zero salary must be edited with a positive amount or deleted. Select the employee’s actual workdays before absence or unpaid-leave deductions are estimated. With no weekdays selected, the workbook shows no attendance-based deduction. This is not a statutory payroll engine.</p>
       </div>
-      <div class="panel"><h2>Saved profiles</h2><div class="table-wrap"><table><thead><tr><th>Employee ID</th><th>Monthly salary</th><th>Currency</th><th>Workdays / month</th><th>Working weekdays</th><th>Tax / statutory</th><th>Other deductions</th></tr></thead><tbody id="payrollRows"></tbody></table></div></div>
+      <div class="panel"><h2>Saved profiles</h2><div class="table-wrap"><table><thead><tr><th>Employee ID</th><th>Monthly salary</th><th>Currency</th><th>Workdays / month</th><th>Working weekdays</th><th>Tax / statutory</th><th>Other deductions</th><th>Actions</th></tr></thead><tbody id="payrollRows"></tbody></table></div></div>
     </section>
 
     <section id="settings" class="hidden">
@@ -181,7 +181,7 @@
         <h2>Default employee roster template</h2>
         <label>Upload or replace the saved Excel template (.xlsx / .xlsm)<input id="rosterTemplate" type="file" accept=".xlsx,.xlsm"></label>
         <div class="actions"><button id="saveTemplateBtn" class="secondary" type="button">Save / replace default template</button><span id="templateStatus" class="muted"></span></div>
-        <a class="template-download" href="/static/employee-roster-template.xlsx" download="employee-roster-template.xlsx">Download sample roster template (.xlsx)</a>
+        <a id="sampleRosterDownload" class="template-download" href="/api/template/sample" download="employee-roster-template.xlsx">Download sample roster template (.xlsx)</a>
         <p class="hint">The sample has five example employees and the required Employee ID and Employee Name headers. Replace the sample rows with your roster; Monthly Salary is optional. Any nonblank salary imports into that employee’s payroll profile without changing their other payroll settings. Upload an updated template here whenever employees join or leave; attendance, leave, payroll, and manual review all use this saved roster.</p>
       </div>
     </section>
@@ -190,6 +190,10 @@
   let latest = null;
   let employeeData = [];
   let payrollEmployees = [];
+  let leaveRecords = [];
+  let payrollProfiles = [];
+  let editingLeaveId = null;
+  let editingPayrollId = null;
   let activePayrollOption = -1;
   const $ = id => document.getElementById(id);
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -462,6 +466,18 @@
     }
     catch(error){$("busy").textContent=error.message}
   });
+  $("sampleRosterDownload").addEventListener("click",async event=>{
+    if(!window.pywebview)return;
+    event.preventDefault();
+    $("templateStatus").textContent="Preparing sample roster…";
+    try {
+      const response=await request("/api/template/sample");
+      const blob=await response.blob();
+      if(typeof window.pywebview.api?.save_report!=="function")throw new Error("The desktop save dialog is unavailable. Restart the app and try again.");
+      const result=await window.pywebview.api.save_report("employee-roster-template.xlsx",await blobToBase64(blob));
+      $("templateStatus").textContent=result.saved?`Sample roster saved as ${result.filename}`:"Save cancelled.";
+    } catch(error){$("templateStatus").textContent=error.message}
+  });
   $("punchFile").addEventListener("change",()=>{
     updatePunchFileState();
     latest=null;
@@ -531,16 +547,52 @@
     if(button.dataset.tab==="payroll") loadPayroll();
     if(button.dataset.tab==="settings") loadSettings();
   }));
+  function resetLeaveForm() {
+    $("leaveForm").reset();
+    $("leaveEmployee").value="";
+    $("leaveEmployeeSearch").value="";
+    editingLeaveId=null;
+    $("leaveSubmit").textContent="Add leave";
+    $("cancelLeaveEdit").hidden=true;
+  }
+  function editLeaveRecord(row) {
+    editingLeaveId=row.id;
+    $("leaveEmployee").value=row.employee_id;
+    const employee=payrollEmployees.find(item=>item.id===row.employee_id);
+    $("leaveEmployeeSearch").value=employee?`${employee.name} (${employee.id})`:row.employee_id;
+    $("leaveType").value=row.leave_type;
+    $("leaveFrom").value=row.start_date;
+    $("leaveTo").value=row.end_date;
+    $("leavePaid").value=row.paid?"true":"false";
+    $("leaveNote").value=row.note;
+    $("leaveSubmit").textContent="Update leave";
+    $("cancelLeaveEdit").hidden=false;
+  }
   async function loadLeaves() {
     try {
       const [leavesResponse,templateResponse]=await Promise.all([request("/api/leaves"),request("/api/template")]);
-      const rows=await leavesResponse.json();
+      leaveRecords=await leavesResponse.json();
       const template=await templateResponse.json();
       payrollEmployees=template.employees?.length?template.employees:employeeData;
-      $("leaveRows").innerHTML=rows.map(row=>`<tr><td>${escapeHtml(row.employee_id)}</td><td>${escapeHtml(row.leave_type)}</td><td>${row.start_date} – ${row.end_date}</td><td>${row.paid?"Paid":"Unpaid"}</td><td>${escapeHtml(row.note)}</td><td><button class="danger" data-delete-leave="${row.id}">Delete</button></td></tr>`).join("");
-      document.querySelectorAll("[data-delete-leave]").forEach(button=>button.addEventListener("click",async()=>{await request("/api/leaves/"+button.dataset.deleteLeave,{method:"DELETE"});loadLeaves()}));
+      $("leaveRows").innerHTML=leaveRecords.map(row=>`<tr><td>${escapeHtml(row.employee_id)}</td><td>${escapeHtml(row.leave_type)}</td><td>${row.start_date} – ${row.end_date}</td><td>${row.paid?"Paid":"Unpaid"}</td><td>${escapeHtml(row.note)}</td><td><button type="button" class="secondary" data-edit-leave="${row.id}">Edit</button> <button type="button" class="danger" data-delete-leave="${row.id}">Delete</button></td></tr>`).join("");
     } catch(error){alert(error.message)}
   }
+  $("leaveRows").addEventListener("click",async event=>{
+    const button=event.target.closest("button");
+    if(!button)return;
+    if(button.dataset.editLeave){
+      const row=leaveRecords.find(item=>item.id===Number(button.dataset.editLeave));
+      if(row)editLeaveRecord(row);
+      return;
+    }
+    if(!button.dataset.deleteLeave||!confirm("Delete this leave record?"))return;
+    try {
+      await request("/api/leaves/"+button.dataset.deleteLeave,{method:"DELETE"});
+      if(editingLeaveId===Number(button.dataset.deleteLeave))resetLeaveForm();
+      await loadLeaves();
+    } catch(error){alert(error.message)}
+  });
+  $("cancelLeaveEdit").addEventListener("click",resetLeaveForm);
   $("leaveForm").addEventListener("submit",async event=>{
     event.preventDefault();
     if (!$("leaveEmployee").value) {
@@ -548,12 +600,41 @@
       $("leaveEmployeeSearch").reportValidity();
       return;
     }
-    try {await request("/api/leaves",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+    try {await request(editingLeaveId?"/api/leaves/"+editingLeaveId:"/api/leaves",{method:editingLeaveId?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
       employee_id:$("leaveEmployee").value,leave_type:$("leaveType").value,start_date:$("leaveFrom").value,
       end_date:$("leaveTo").value,paid:$("leavePaid").value==="true",note:$("leaveNote").value
-    })});$("leaveForm").reset();loadLeaves()}
+    })});resetLeaveForm();await loadLeaves()}
     catch(error){alert(error.message)}
   });
+  function resetPayrollForm() {
+    $("payrollForm").reset();
+    $("payEmployee").value="";
+    $("payEmployeeSearch").value="";
+    $("payEmployeeSearch").disabled=false;
+    $("salary").value="";
+    $("workdays").value="26";
+    editingPayrollId=null;
+    $("payrollSubmit").textContent="Save payroll profile";
+    $("cancelPayrollEdit").hidden=true;
+  }
+  function editPayrollProfile(row) {
+    editingPayrollId=row.employee_id;
+    $("payEmployee").value=row.employee_id;
+    const employee=payrollEmployees.find(item=>item.id===row.employee_id);
+    $("payEmployeeSearch").value=employee?`${employee.name} (${employee.id})`:row.employee_id;
+    $("payEmployeeSearch").disabled=true;
+    $("salary").value=Number(row.monthly_salary)>0?row.monthly_salary:"";
+    $("currency").value=row.currency;
+    $("workdays").value=row.workdays_per_month;
+    $("taxDeduction").value=row.tax_deduction;
+    $("otherDeduction").value=row.other_deductions;
+    const selectedDays=String(row.working_days||"").split(",").filter(Boolean);
+    document.querySelectorAll('input[name="workingDay"]').forEach(input=>{
+      input.checked=selectedDays.includes(input.value);
+    });
+    $("payrollSubmit").textContent="Update payroll profile";
+    $("cancelPayrollEdit").hidden=false;
+  }
   $("payrollForm").addEventListener("submit",async event=>{
     event.preventDefault();
     if (!$("payEmployee").value) {
@@ -566,9 +647,10 @@
       workdays_per_month:Number($("workdays").value),tax_deduction:Number($("taxDeduction").value),
       other_deductions:Number($("otherDeduction").value),
       working_days:Array.from(document.querySelectorAll('input[name="workingDay"]:checked')).map(input=>Number(input.value))
-    })});$("payrollForm").reset();$("workdays").value="26";$("salary").value="0";$("payEmployee").value="";loadPayroll()}
+    })});resetPayrollForm();await loadPayroll()}
     catch(error){alert(error.message)}
   });
+  $("cancelPayrollEdit").addEventListener("click",resetPayrollForm);
   function drawEmployeeOptions(searchId,idId,optionsId,query="",activeIndex=-1,employeeSource=()=>payrollEmployees) {
     const options=$(optionsId);
     const needle=query.trim().toLocaleLowerCase();
@@ -631,14 +713,30 @@
   async function loadPayroll() {
     try {
       const [rowsResponse,templateResponse]=await Promise.all([request("/api/payroll"),request("/api/template")]);
-      const rows=await rowsResponse.json();
+      payrollProfiles=await rowsResponse.json();
       const template=await templateResponse.json();
       payrollEmployees=template.employees||[];
-      if(!payrollEmployees.length)payrollEmployees=rows.map(row=>({id:row.employee_id,name:row.employee_id}));
+      if(!payrollEmployees.length)payrollEmployees=payrollProfiles.map(row=>({id:row.employee_id,name:row.employee_id}));
       const weekdays=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-      $("payrollRows").innerHTML=rows.map(row=>`<tr><td>${escapeHtml(row.employee_id)}</td><td>${Number(row.monthly_salary).toFixed(2)}</td><td>${escapeHtml(row.currency)}</td><td>${row.workdays_per_month}</td><td>${String(row.working_days||"").split(",").filter(Boolean).map(day=>weekdays[Number(day)]).join(", ")||"Not set"}</td><td>${Number(row.tax_deduction).toFixed(2)}</td><td>${Number(row.other_deductions).toFixed(2)}</td></tr>`).join("");
+      $("payrollRows").innerHTML=payrollProfiles.map(row=>`<tr><td>${escapeHtml(row.employee_id)}</td><td>${Number(row.monthly_salary)>0?Number(row.monthly_salary).toFixed(2):"Not set"}</td><td>${escapeHtml(row.currency)}</td><td>${row.workdays_per_month}</td><td>${String(row.working_days||"").split(",").filter(Boolean).map(day=>weekdays[Number(day)]).join(", ")||"Not set"}</td><td>${Number(row.tax_deduction).toFixed(2)}</td><td>${Number(row.other_deductions).toFixed(2)}</td><td><button type="button" class="secondary" data-edit-payroll="${escapeHtml(row.employee_id)}">Edit</button> <button type="button" class="danger" data-delete-payroll="${escapeHtml(row.employee_id)}">Delete</button></td></tr>`).join("");
     } catch(error){alert(error.message)}
   }
+  $("payrollRows").addEventListener("click",async event=>{
+    const button=event.target.closest("button");
+    if(!button)return;
+    if(button.dataset.editPayroll){
+      const row=payrollProfiles.find(item=>item.employee_id===button.dataset.editPayroll);
+      if(row)editPayrollProfile(row);
+      return;
+    }
+    const employeeId=button.dataset.deletePayroll;
+    if(!employeeId||!confirm(`Delete the payroll profile for ${employeeId}?`))return;
+    try {
+      await request("/api/payroll?employee_id="+encodeURIComponent(employeeId),{method:"DELETE"});
+      if(editingPayrollId===employeeId)resetPayrollForm();
+      await loadPayroll();
+    } catch(error){alert(error.message)}
+  });
   initializeColorPickers();
   loadSettings();
 </script>
