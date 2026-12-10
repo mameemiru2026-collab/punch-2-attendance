@@ -45,4 +45,3 @@ This is an attendance processor and configurable payroll estimate—not a jurisd
 ```powershell
 py -m unittest discover -s tests -v
 ```
-
