@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('D:/Codes/agbg att/static', 'static'), ('D:/Codes/agbg att/attendance.db', '.')]
+datas = [('D:/Codes/agbg att/static', 'static'), ('D:/Codes/agbg att/build/desktop-seed/attendance.db', '.')]
 binaries = []
 hiddenimports = ['webview.platforms.edgechromium']
 tmp_ret = collect_all('webview')

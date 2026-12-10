@@ -5,6 +5,7 @@ import binascii
 import ctypes
 import os
 import queue
+import sqlite3
 import socket
 import sys
 import threading
@@ -191,6 +192,31 @@ def user_data_dir() -> Path:
     folder = Path(base) / APP_NAME
     folder.mkdir(parents=True, exist_ok=True)
     return folder
+
+
+def create_color_seed_database(source: Path, destination: Path) -> None:
+    source_connection = sqlite3.connect(source)
+    try:
+        colors = source_connection.execute(
+            "SELECT name, value FROM attendance_colors"
+        ).fetchall()
+    finally:
+        source_connection.close()
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.exists():
+        destination.unlink()
+    destination_connection = sqlite3.connect(destination)
+    try:
+        destination_connection.execute(
+            "CREATE TABLE attendance_colors (name TEXT PRIMARY KEY, value TEXT NOT NULL)"
+        )
+        destination_connection.executemany(
+            "INSERT INTO attendance_colors(name, value) VALUES(?, ?)", colors,
+        )
+        destination_connection.commit()
+    finally:
+        destination_connection.close()
 
 
 def show_error(message: str) -> None:

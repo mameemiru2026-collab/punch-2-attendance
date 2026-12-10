@@ -1,4 +1,5 @@
 import base64
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -6,7 +7,42 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from desktop_app import DesktopApi
+from desktop_app import DesktopApi, create_color_seed_database
+
+
+class DesktopSeedDatabaseTests(unittest.TestCase):
+    def test_seed_database_contains_saved_colors_but_no_uploaded_employee_data(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "source.db"
+            destination = Path(folder) / "seed" / "attendance.db"
+            connection = sqlite3.connect(source)
+            connection.execute(
+                "CREATE TABLE attendance_colors (name TEXT PRIMARY KEY, value TEXT NOT NULL)"
+            )
+            connection.execute(
+                "INSERT INTO attendance_colors VALUES ('normal_in', '#123456')"
+            )
+            connection.execute("CREATE TABLE attendance_template (content BLOB)")
+            connection.execute("INSERT INTO attendance_template VALUES (X'0102')")
+            connection.execute("CREATE TABLE payroll (employee_id TEXT)")
+            connection.execute("INSERT INTO payroll VALUES ('private-employee')")
+            connection.commit()
+            connection.close()
+
+            create_color_seed_database(source, destination)
+
+            connection = sqlite3.connect(destination)
+            tables = {
+                row[0] for row in connection.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                )
+            }
+            colors = connection.execute(
+                "SELECT name, value FROM attendance_colors"
+            ).fetchall()
+            connection.close()
+            self.assertEqual(tables, {"attendance_colors"})
+            self.assertEqual(colors, [("normal_in", "#123456")])
 
 
 class SaveDialogWindow:

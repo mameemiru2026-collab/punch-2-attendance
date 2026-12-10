@@ -1,44 +1,58 @@
-# Attendance & Payroll workspace
+# Attendance & Payroll
 
-A local Python/FastAPI application for reviewing time-clock exports, recording leave, configuring employee payroll inputs, and exporting weekly or monthly Excel reports.
+A local Python/FastAPI application for processing time-clock exports, reviewing attendance, recording leave, configuring employee payroll inputs, and exporting Excel reports.
 
-## Run on Windows
+## Requirements
+
+- Windows
+- Python 3.10 or later
+- Microsoft Edge WebView2 Runtime when using the standalone desktop app
+
+## Run the local web app
 
 ```powershell
 py -m pip install -r requirements.txt
 py app.py
 ```
 
-Open http://127.0.0.1:8000. The SQLite database (`attendance.db`) is created beside the app and stays on this computer.
+Open <http://127.0.0.1:8000>. The app stores its data in `attendance.db` beside the application by default. Keep this file private: it may contain employee rosters, payroll profiles, leave, and attendance corrections.
 
-## Standalone desktop app
+## Build and run the standalone app
 
-Run `.\build_desktop.ps1` in PowerShell to build `dist\AttendancePayroll.exe`. The script installs desktop packaging requirements and creates a single-file, windowed executable. It includes the web UI and the current saved roster/settings database. On first run, the database is copied into `%LOCALAPPDATA%\AttendancePayroll` so later changes persist without writing inside the executable.
+Build the Windows executable from PowerShell:
 
-Launching the desktop app starts the local service at `127.0.0.1:8000` and opens it in a dedicated app window without browser navigation controls. Closing the window shuts down the service. Port 8000 must be free before launch. The Windows machine must have the Microsoft Edge WebView2 Runtime installed.
+```powershell
+.\build_desktop.ps1
+```
 
-## Attendance workflow
+The executable is created at `dist\AttendancePayroll.exe`. The build packages the web UI and a fresh database containing the saved attendance color settings only; it does not package the project’s employee roster, payroll profiles, leave, or attendance corrections. A new installation therefore starts without employee data. Upload your own roster in **Attendance setup** before processing attendance.
 
-1. Select the machine export (`.xls`, `.xlsx`, or `.csv`). The importer detects repeated `No.` / `Date/Time` pairs and reads all workbook sheets.
-2. The employee roster is always loaded from the saved default template in Attendance setup. Upload or replace it there when employee names or IDs change. The legacy weekly workbook is read from columns B/C starting at row 4; headed rosters are read using their Employee Name and Employee ID columns. Numeric IDs such as `00102` and `102.0` are normalized to the same key.
-3. Select a month or a six-day week, build the preview, review unmatched IDs and missing punches, and save the workbook. The Excel export stays disabled until a non-empty punch file is selected; its status and color indicate whether the required file is ready. In the standalone app, choose the save location and filename in the Save dialog.
-4. Record leave, manual `L` / `O` / `E` status changes, or corrected IN/OUT times in the app. Empty IN/OUT cells in the preview are time-picker buttons; cells with punch times remain read-only. These records persist locally and apply to later previews and exports.
+On first launch, the app copies this clean database to `%LOCALAPPDATA%\AttendancePayroll\attendance.db`. Later changes are saved there and persist between launches. Existing local app data is not erased by rebuilding or updating the executable. The app starts a local service on `127.0.0.1:8000` and opens it in a dedicated window; that port must be available.
 
-Exports are `.xlsx` workbooks containing exactly one formula-free sheet. Weekly mode includes only six dates from the selected start date, skipping Sundays; monthly mode includes every date in the selected month except Sundays. Suggested filenames identify the period and report, for example `Nov 30 - Dec 05 Weekly Attendance.xlsx` or `Nov 01 - Nov 30 Monthly Attendance.xlsx`. Each day has IN and OUT columns, followed by absent-day, early-IN, early-OUT, and late-duration columns. When a template is uploaded, its layout and cell formatting are reused, while attendance fill colors come from saved color settings; extra sheets, formulas, and VBA are not included.
+## Prepare your employee roster
 
-The default shift is 08:00–17:00 with 30 minutes' grace for IN. IN is late only after 08:31:00; early OUT counts only before 16:55:00. Punches before 07:44:59 and after 17:15:00 are marked as overtime and use the normal IN/OUT colors by default. Punch times display without seconds. Summary durations use compact labels such as `45min`, `2hr`, or `1hr 23min`. Punches before 12:00 are classified as IN; punches at or after 12:00 are classified as OUT. Saturday OUT punches are ignored and are not reported as missing. Only late IN and early OUT cells are highlighted as late; early arrivals and the summary totals are not. A day with one punch is shown as missing its opposite punch; invalid timestamps with a recognizable date are marked `E`.
+1. In **Attendance setup**, download the sample roster workbook or prepare an `.xlsx` / `.xlsm` workbook with **Employee ID** and **Employee Name** columns. **Monthly Salary** is optional.
+2. Replace all sample rows with your actual employees, then upload and save the workbook in **Attendance setup**.
+3. This saved roster is used by attendance, leave, payroll, and manual review. Attendance preview and export require a roster; employee IDs are not inferred from punch logs.
 
-The Attendance setup tab provides an Excel-style theme/standard color palette, a custom color dialog, and a visible swatch and hex value for every setting. Choices are saved locally and applied to previews and exports. It also stores the default employee workbook used by attendance, leave, payroll, and manual review.
+An optional nonblank salary updates that employee’s base salary in Payroll while preserving other saved payroll settings. Upload a replacement roster when employees or IDs change.
 
-Download the sample roster workbook from Attendance setup before preparing a roster. It contains five example rows with `Employee ID`, `Employee Name`, and optional `Monthly Salary` columns. Replace the sample rows before importing. A nonblank salary updates that employee's monthly base salary in Payroll while preserving currency, workdays, and deduction settings; blank salary cells leave any existing salary unchanged. Uploading a replacement template updates the default roster.
+## Process attendance
 
-For each employee/day, the earliest valid pre-noon punch is used for IN and the latest valid noon-or-later punch is used for OUT. Intermediate punches in each period are ignored.
+1. Select a machine punch export (`.xls`, `.xlsx`, or `.csv`). The importer reads all workbook sheets and supports repeated `No.` / `Date/Time` column pairs.
+2. Choose a month or a six-day week, set the shift and grace period, then build the preview. Review unmatched IDs, missing punches, and other warnings.
+3. Save the Excel report. In the standalone app, choose the output path and filename in the Save dialog.
+4. Record leave, manual `L` / `O` / `E` status changes, or corrected IN/OUT times in the app. These changes are saved locally and apply to later previews and exports.
+
+Exports are `.xlsx` workbooks containing one formula-free sheet. Weekly mode includes six dates from the selected start date, skipping Sundays; monthly mode includes every date in the selected month except Sundays. The report includes daily IN/OUT columns and absent-day, early-IN, early-OUT, and late-duration summaries. When a report template is uploaded, its layout and cell formatting are reused, but extra sheets, formulas, and VBA are not included.
+
+Punches before 12:00 are classified as IN; punches at or after 12:00 are classified as OUT. The earliest valid IN and latest valid OUT are used. Saturday OUT punches are ignored. IN is late only after 08:31:00; early OUT counts before 16:55:00. Punches before 07:44:59 and after 17:15:00 are marked as overtime. A single punch is reported as missing its opposite punch; invalid timestamps with a recognizable date are marked `E`.
+
+Attendance colors are configurable in **Attendance setup** and apply to previews and exports. The standalone app starts with the saved color settings but no employee roster. Color settings and other app changes are stored locally.
 
 ## Leave and payroll
 
-Leave types include Annual, Sick, Maternity, Paternity, Unpaid, Compassionate, and Other; users can mark leave paid or unpaid. Employee selection on the Leave and Payroll tabs and in Manual review override is searchable by either name or ID and displays `Name (ID)`. Employee payroll profiles store monthly base salary, currency, workdays per month, working weekdays, and two deduction inputs. A roster's optional salary column can initialize/update payroll salaries without replacing the other saved profile settings. Payroll profiles remain available in the app; the attendance export is intentionally limited to the requested single-sheet attendance/time summary.
-
-This is an attendance processor and configurable payroll estimate—not a jurisdiction-specific statutory payroll engine. It does not infer tax, overtime, benefits, pension, or employment-law rules. Confirm the organization’s payroll policy and review calculations before payment. Set shift hours, salary, currency, and deductions to match your local policy.
+Leave types include Annual, Sick, Maternity, Paternity, Unpaid, Compassionate, and Other; leave can be marked paid or unpaid. Employee payroll profiles store monthly base salary, currency, workdays per month, working weekdays, and deduction inputs. Payroll values are estimates and are not jurisdiction-specific: the app does not infer statutory tax, overtime, benefits, pension, or employment-law rules. Confirm your organization’s policy and review calculations before payment.
 
 ## Tests
 

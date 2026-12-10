@@ -182,6 +182,23 @@ class AttendanceTests(unittest.TestCase):
         self.assertEqual(len(employees), 5)
         self.assertEqual(employees[0]["name"], "Example Employee 1")
 
+    def test_preview_requires_an_employee_roster(self):
+        response = TestClient(app.app).post(
+            "/api/preview",
+            data={
+                "mode": "weekly",
+                "week_start": "2026-11-02",
+                "month": "2026-11",
+                "shift_start": "08:00",
+                "shift_end": "17:00",
+                "grace_minutes": "30",
+            },
+            files={"punch_file": ("punch.csv", b"No.,Date/Time\n1,11/02/2026 8:00 AM\n", "text/csv")},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Upload an employee roster", response.json()["detail"])
+
     def test_header_roster_imports_optional_salary_without_resetting_payroll(self):
         conn = app.db()
         conn.execute(

@@ -338,6 +338,10 @@ def read_punch_file(filename: str, content: bytes) -> tuple[list[dict[str, Any]]
 
 
 def extract_employees(template: bytes | None, filename: str | None, punches: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    if not template:
+        raise ValueError(
+            "Upload an employee roster in Attendance setup before processing attendance."
+        )
     if template:
         if Path(filename or "").suffix.casefold() not in {".xlsx", ".xlsm"}:
             raise ValueError("The attendance template must be an .xlsx or .xlsm workbook.")
@@ -409,16 +413,6 @@ def extract_employees(template: bytes | None, filename: str | None, punches: lis
         if not employees:
             raise ValueError("No employee IDs were found in column C from row 4 of the template.")
         return employees
-
-    names: dict[str, str] = {}
-    for punch in punches:
-        names.setdefault(punch["id"], {
-            "id": punch["id"],
-            "name": punch["id"],
-            "lookup_value": punch.get("source_id", punch["id"]),
-        })
-    return [names[employee_id] for employee_id in sorted(names)]
-
 
 def month_dates(month: str) -> list[date]:
     try:
